@@ -275,6 +275,6 @@ p <- usdata::county |>
   theme_linedraw() +
   theme(
     legend.position = "none",
-    # panel.grid = element_blank() to get a very clean back-panel
+    panel.grid = element_blank() # to get a very clean back-panel
   )
 ggsave("Plots/fig1.2.pdf", p, device = "pdf", height = 8, width = 10)

@@ -16,6 +16,8 @@ pacman::p_load(char = install)
 dependencies <- function() {
   libs <- c(
     "tidyverse",
+    "rlang",
+    "glue",
     "fixest",
     "labelled",
     "broom",

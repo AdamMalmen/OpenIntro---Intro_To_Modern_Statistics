@@ -54,16 +54,21 @@ selected_classes <- pop |>
     slice_sample(n = 6) |>
     pull(class)
 
-multistage_sampling <- pop |>
+multistage_sampling_1 <- pop |>
     filter(class %in% selected_classes) |>
-    slice_sample(n = 25, by = class)
+    slice_sample(n = 25, by = class) # Stratified within clusters
+
+multistage_sampling_2 <- pop |>
+    filter(class %in% selected_classes) |>
+    slice_sample(n = 25) # Simple random sampling within clusters
 
 # Compare the number of students per class for each method
 comparison <- list(
     simple = simple_random_sampling,
     stratified = stratified_sampling,
     cluster = cluster_sampling,
-    multistage = multistage_sampling
+    multistage_stratified = multistage_sampling_1,
+    multistage_simple_random = multistage_sampling_2
 ) |>
     list_rbind(names_to = "method") |>
     count(method, class) |>
@@ -74,3 +79,45 @@ comparison <- list(
     )
 
 comparison
+
+
+# ---- 2.2 Experiments: ----
+
+sample_pop <- tibble(
+    id = 1:100,
+    gender = sample(c("male", "female"), size = 100, replace = TRUE)
+)
+
+# Randomised Treatment: RCT (mimicks a coin toss)
+rct <- sample_pop |>
+    mutate(
+        treatment = sample(
+            c("Treatment", "Control"),
+            size = n(),
+            replace = TRUE
+        )
+    )
+
+# Check balance:
+rct |> count(treatment)
+
+# Block randomization:
+block_rct <- sample_pop |>
+    mutate(
+        treatment = sample(rep(
+            sample(c("Treat", "Control")),
+            length.out = n()
+        )),
+        .by = gender
+    )
+
+block_rct |> count(treatment)
+
+
+# Or in a more tidyverse fashion:
+block_rct <- sample_pop |>
+    slice_sample(prop = 1) |>
+    arrange(gender) |>
+    mutate(treatment = rep(sample(c("Treat", "Control")), length.out = n()))
+
+block_rct |> count(treatment)

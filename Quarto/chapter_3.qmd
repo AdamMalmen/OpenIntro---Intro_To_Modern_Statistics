@@ -33,29 +33,35 @@ source(here::here("Scripts", "R", "quarto_dependencies.R"))
 
 ## Data:
 
+Before we start working let's load the data and replicate the first two tables which displays the data
+
 ```{r}
 dat <- openintro::paralympic_1500
 ```
 
 ```{r}
 #| label: tab 3.1 & tab 3.2
+#| code-fold: true
 dat |>
     mutate(id = row_number(), .before = year) |> 
     slice_head(n = 5) |>
-    gt() |>
+    gt(rowname_col = "id") |>
+    tab_options(table.width = pct(100)) |>
     tab_header(title = "Data: paralympic_1500", subtitle = "function: slice_head()") |>
+    cols_align(align = "left", columns = where(is.character)) |>
     tab_style(
         style = cell_text(weight = "bold"),
         locations = cells_column_labels()
     ) |> 
     fmt_number(columns = time_min, decimals = 2)
 
-
 dat |> 
     mutate(id = row_number(), .before = year) |> 
     slice_tail(n = 5) |> 
-    gt() |> 
+    gt(rowname_col = "id") |> 
+    tab_options(table.width = pct(100)) |>
     tab_header(title = "Data: paralympic_1500", subtitle = "function: slice_tail()") |> 
+    cols_align(align = "left", columns = where(is.character)) |> 
     tab_style(
         style = cell_text(weight = "bold"),
         locations = cells_column_labels()
@@ -64,3 +70,87 @@ dat |>
 
 ```
 
+Then let's create a dictionary: We can apply the the methods from chapter one
+
+```{r}
+dat |> labelled::generate_dictionary()
+
+# Generate a column lookup with labels:
+paralympics_lbs <- list(
+    year = "Year the Games took place.",
+    city = "City of the Games.",
+    country_of_games = "Country of the Games.",
+    division = "Division: `Men` or `Women`.",
+    type = "Type: `Olympic`, `T11`, `T12`, or `T13`.",
+    name = "Name of the athlete.",
+    country_of_athlete = "Country of athlete.",
+    time = "Time of gold medal race, in m:s.",
+    time_min = "Time of gold medal race, in decimal minutes (min + sec/60)."
+)
+
+# Dictionary:
+paralympics_lbs |> 
+    enframe(name = "Variable", value = "Description") |> 
+    unnest(Description) |> 
+    gt() |> 
+    tab_options(table.width = pct(100)) |> 
+    tab_style(
+        style     = cell_text(font = system_fonts("monospace-code")),
+        locations = cells_body(columns = 1) 
+    ) |> 
+    tab_style(
+        style = cell_text(weight = "bold"),
+        locations = cells_column_labels()
+    )
+```
+
+- Note that this is a quite easy way to generate a dictionary. However, it would be wise to introduce a bit of iteration to this:
+
+```{r}
+# Use the lookup from above. And we also generate a lookup
+paralympics_lookup <- c(
+    "year",
+    "city",
+    "country_of_games",
+    "division",
+    "type",
+    "name",
+    "country_of_athlete",
+    "time",
+    "time_min"
+)
+
+# use purrr::map:
+dat |> 
+    generate_dictionary() |> 
+    filter(variable %in% paralympics_lookup) |> # Filter out rows
+    mutate(
+        label = map_chr(variable, \(v) { # map over variable names
+            pluck(paralympics_lbs, v, .default = NA_character_) # Safer way of indexing. Checks the labells list, and takes the element with the variable name v.
+        })
+    ) |> 
+    select(variable, label) |> 
+    gt() |> 
+    tab_options(table.width = pct(100)) |> 
+    tab_style(
+        style     = cell_text(font = system_fonts("monospace-code")),
+        locations = cells_body(columns = 1) 
+    ) |> 
+    tab_style(
+        style = cell_text(weight = "bold"),
+        locations = cells_column_labels()
+    )
+```
+
+- Let's also set up a plottng function that show the distribution of categorical variables:
+
+```{r}
+# Source the helpers for chapter 3:
+source(here::here("Scripts", "R", "chapter_3_helpers_wrappers.R"))
+
+cols <- dat |> select(where(is.character), -c(time, name)) |> names() |> rlang::syms() |> purrr::set_names()
+
+cols |> map(\(v) {
+    dat |> count(!!v) |> mutate(prop = n / sum(n)) |> generate_horizontal_bar(var = !!v)
+})
+```

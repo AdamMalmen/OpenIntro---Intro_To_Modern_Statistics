@@ -1,0 +1,66 @@
+---
+title: "Chapter 3 - Introduction to data: "
+subtitle: "Applications: Data"
+author: "Adam Malmén"
+date: today
+date-format: "YYYY-MM-DD"
+lang: en
+format:
+    html:
+        toc: true
+        toc-depth: 3
+        number-sections: true
+        code-fold: false
+        code-tools: true
+        embed-resources: true
+        theme: cosmo
+execute:
+    echo: true
+    warning: false
+    message: false
+---
+
+## Intro and setup:
+
+- Source the quarto dependencies script to load packages:
+
+```{r}
+#| eval: true
+#| include: true
+#| label: "source - dependencies"
+source(here::here("Scripts", "R", "quarto_dependencies.R"))
+```
+
+## Data:
+
+```{r}
+dat <- openintro::paralympic_1500
+```
+
+```{r}
+#| label: tab 3.1 & tab 3.2
+dat |>
+    mutate(id = row_number(), .before = year) |> 
+    slice_head(n = 5) |>
+    gt() |>
+    tab_header(title = "Data: paralympic_1500", subtitle = "function: slice_head()") |>
+    tab_style(
+        style = cell_text(weight = "bold"),
+        locations = cells_column_labels()
+    ) |> 
+    fmt_number(columns = time_min, decimals = 2)
+
+
+dat |> 
+    mutate(id = row_number(), .before = year) |> 
+    slice_tail(n = 5) |> 
+    gt() |> 
+    tab_header(title = "Data: paralympic_1500", subtitle = "function: slice_tail()") |> 
+    tab_style(
+        style = cell_text(weight = "bold"),
+        locations = cells_column_labels()
+    ) |> 
+    fmt_number(columns = time_min, decimals = 2)
+
+```
+

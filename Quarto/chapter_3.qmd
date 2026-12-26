@@ -31,7 +31,7 @@ execute:
 source(here::here("Scripts", "R", "quarto_dependencies.R"))
 ```
 
-## Data:
+## Data and some simple visaulizations:
 
 Before we start working let's load the data and replicate the first two tables which displays the data
 
@@ -148,9 +148,127 @@ dat |>
 # Source the helpers for chapter 3:
 source(here::here("Scripts", "R", "chapter_3_helpers_wrappers.R"))
 
-cols <- dat |> select(where(is.character), -c(time, name)) |> names() |> rlang::syms() |> purrr::set_names()
+cols <- dat |> 
+    select(where(is.character), -c(time, name)) |> 
+    names() |> 
+    rlang::syms() |> 
+    purrr::set_names()
 
 cols |> map(\(v) {
-    dat |> count(!!v) |> mutate(prop = n / sum(n)) |> generate_horizontal_bar(var = !!v)
+    dat |> 
+        count(!!v) |> 
+        mutate(prop = n / sum(n)) |> 
+        generate_horizontal_bar(var = !!v)
 })
 ```
+
+- And now we generate table 3.4:
+
+```{r}
+dat |> 
+    summarise(
+        mean = mean(time_min, na.rm = TRUE),
+        min = min(time_min, na.rm = TRUE), 
+        max = max(time_min, na.rm = TRUE),
+        .by = c(division, type)
+    ) |> 
+    arrange(division) |> 
+    gt() |> 
+    tab_options(table.width = pct(100)) |> 
+    tab_style(
+        style = cell_text(weight = "bold"),
+        locations = cells_column_labels()
+    ) |> 
+    fmt_number(columns = starts_with("m"), decimals = 2)
+```
+
+- Let's now replicate figure 3.2:
+
+```{r}
+dat |> 
+    filter(year >= 1950, between(time_min, 3.5, 4.35), division == "Men") |> 
+    ggplot(aes(x = year, y = time_min, shape = type, color = type)) + 
+    geom_vline(xintercept = 2016, linetype = "dashed", color = "grey") +
+    geom_point() +
+    scale_color_openintro() +
+    scale_y_continuous(breaks = scales::breaks_pretty(n = 4)) + 
+    labs(
+        title = "1500m race time, in minutes",
+        y = "",
+        x = "Year",
+        shape = "Race type",
+        color = "Race type"
+    ) +
+    theme_minimal() +
+    theme(
+        legend.position = c(0.1, 0.8),
+        legend.direction = "vertical",
+        legend.box.background = element_rect(color = "black"),
+        plot.title = element_text(face = "bold")
+    )
+
+```
+
+----
+
+## Simpson's paradox:
+
+- Simpson's paradox tells us that a relationship between two variables might be reversed once we introduce a third variable. Let's visualize this:
+
+```{r}
+dat |> 
+    filter(
+        year >= 1950, 
+        between(time_min, 3.5, 4.35),
+        type %in% c("Olympic", "T11"),
+        division == "Men") |>
+    ggplot(aes(x = year, y = time_min, color = "steelblue")) + 
+    geom_point() + 
+    geom_smooth(method = "lm", se = FALSE, color = "grey40") + 
+    scale_color_openintro() + 
+    scale_y_continuous(breaks = scales::breaks_pretty()) +
+    labs(
+        x = "Year", 
+        y = ""
+    ) + 
+    theme_minimal() + 
+    theme(
+        legend.position = "none"
+    )
+```
+
+- This plot suggests that over time race time increases. That is kind of missleading. We would suppose that over time runners should be faster, not? What happens here is that we are not accounting for different types of competitors.
+
+
+```{r}
+dat |> 
+    filter(
+        year >= 1950, 
+        between(time_min, 3.5, 4.35),
+        type %in% c("Olympic", "T11"),
+        division == "Men") |>
+    ggplot(aes(x = year, y = time_min, color = type, shape = type)) + 
+    geom_point() + 
+    geom_smooth(method = "lm", se = FALSE) + 
+    scale_color_openintro() + 
+    scale_y_continuous(breaks = scales::breaks_pretty()) +
+    labs(
+        x = "Year", 
+        y = "",
+        shape = "Race type",
+        color = "Race type"
+    ) + 
+    theme_minimal() + 
+    theme(
+        legend.position = c(0.1, 0.8),
+        legend.direction = "vertical", 
+        legend.box.background = element_rect(color = "black")
+    )
+```
+
+- So, once we introduce the third variable, in this case accounting for olympic or paralympic runners, the overall positive relationship evaporates and we get a much clearer picture where over time race times actually decrease in years - which is the true relationship.
+
+:::{.callout-caution}
+Simpson's Paradox appears once we introduce a third variable into the relationship between two variables and the initial relationship between the two variables are reversed, e.g., a relationship or association between two continuous variables turns negative from initially positive once we consider a third variable.
+:::
+

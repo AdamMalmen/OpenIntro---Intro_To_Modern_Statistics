@@ -73,7 +73,3 @@ generate_horizontal_bar <- function(
 
   return(list(data = data, plot = plot))
 }
-dat |>
-  count(city) |>
-  mutate(prop = n / sum(n)) |>
-  generate_horizontal_bar(var = city, prop = TRUE)
